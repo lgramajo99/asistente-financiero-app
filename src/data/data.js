@@ -706,3 +706,32 @@ export const assistantData = {
     "Este mes tus gastos de alimentación aumentaron. Podrías revisar tus compras semanales para ahorrar.",
   recommendation: "Revisar gastos de alimentación",
 };
+
+// iconos para categorías de gastos e ingresos (debe coincidir con el nombre del icono en lucide-react)
+// 👉 Pegá este bloque al final de tu src/data/data.js (no es un archivo nuevo del proyecto)
+//
+// - Categorías PREDEFINIDAS: no se crean ni se borran desde la UI.
+// - active: false = disponible para activar más adelante.
+// - amount = gastado/recibido este mes (dato de ejemplo por ahora).
+// - target = presupuesto (gastos) o meta (ingresos) mensual.
+
+export const categories = [
+  // ----- Gastos (máx. 10) -----
+  { id: "supermercado", name: "Supermercado", type: "expense", icon: "shopping-cart", color: "emerald", amount: 268500, target: 350000, active: true },
+  { id: "nafta", name: "Nafta", type: "expense", icon: "fuel", color: "orange", amount: 62000, target: 120000, active: true },
+  { id: "servicios", name: "Servicios", type: "expense", icon: "zap", color: "sky", amount: 142000, target: 150000, active: true },
+  { id: "alquiler", name: "Alquiler", type: "expense", icon: "home", color: "indigo", amount: 450000, target: 450000, active: true },
+  { id: "salud", name: "Salud", type: "expense", icon: "heart-pulse", color: "teal", amount: 35000, target: 80000, active: true },
+  { id: "salidas", name: "Salidas", type: "expense", icon: "ticket", color: "violet", amount: 48000, target: 100000, active: true },
+  { id: "educacion", name: "Educación", type: "expense", icon: "graduation-cap", color: "cyan", amount: 20000, target: 60000, active: true },
+  { id: "suscripciones", name: "Suscripciones", type: "expense", icon: "repeat", color: "pink", amount: 24500, target: 30000, active: true },
+  { id: "otros-gastos", name: "Otros gastos", type: "expense", icon: "more", color: "slate", amount: 12000, target: 50000, active: true },
+  { id: "mascotas", name: "Mascotas", type: "expense", icon: "paw-print", color: "lime", amount: 0, target: 40000, active: false },
+
+  // ----- Ingresos -----
+  { id: "sueldo", name: "Sueldo", type: "income", icon: "briefcase", color: "emerald", amount: 1200000, target: 1200000, active: true },
+  { id: "ventas", name: "Ventas", type: "income", icon: "store", color: "sky", amount: 180000, target: 300000, active: true },
+  { id: "prestamos", name: "Préstamos", type: "income", icon: "landmark", color: "violet", amount: 0, target: 200000, active: true },
+  { id: "otros-ingresos", name: "Otros ingresos", type: "income", icon: "coins", color: "slate", amount: 15000, target: 50000, active: true },
+  { id: "inversiones", name: "Inversiones", type: "income", icon: "trending-up", color: "amber", amount: 0, target: 100000, active: false },
+];
