@@ -735,3 +735,10 @@ export const categories = [
   { id: "otros-ingresos", name: "Otros ingresos", type: "income", icon: "coins", color: "slate", amount: 15000, target: 50000, active: true },
   { id: "inversiones", name: "Inversiones", type: "income", icon: "trending-up", color: "amber", amount: 0, target: 100000, active: false },
 ];
+
+export const accounts = [
+  { id: "cuenta-sueldo", name: "Cuenta sueldo", linkName: "Cuenta sueldo", type: "bank", entity: "Banco Nación", icon: "landmark", color: "emerald", active: true },
+  { id: "mercado-pago", name: "Mercado Pago", linkName: "Mercado Pago", type: "wallet", entity: "", icon: "wallet", color: "sky", active: true },
+  { id: "uala", name: "Ualá", linkName: "Ualá", type: "wallet", entity: "", icon: "smartphone", color: "indigo", active: true },
+  { id: "brubank", name: "Brubank", linkName: "Brubank", type: "bank", entity: "", icon: "piggy-bank", color: "violet", active: false },
+];

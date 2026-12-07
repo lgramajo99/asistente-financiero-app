@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import ErrorPage from "./pages/Errorpage";
 import Categories from "./pages/Categories";
+import Accounts from "./pages/Accounts";
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/movimientos" element={<Transactions />} />
           <Route path="/categorias" element={<Categories />} />
+          <Route path="/cuentas" element={<Accounts />} />
           <Route path="*" element={<ErrorPage />} />
         </Routes>
       </main>
