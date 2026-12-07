@@ -1,144 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, List, Search } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
 import { categories as rawCategories } from "../data/dataApp";
 import {
   CURRENT_PERIOD,
   getAmountsByCategory,
   getTargetsByCategory,
 } from "../utils/categorySelectors";
-import {
-  MAX_ACTIVE,
-  formatARS,
-  normalizeText,
-  typeLabels,
-} from "../utils/categories";
+import { MAX_ACTIVE, normalizeText } from "../utils/categories";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { TypeTabs } from "../components/categories/TypeTabs";
+import { ViewToggle } from "../components/categories/ViewToggle";
+import { CategorySummary } from "../components/categories/CategorySummary";
 import {
   CategoryCard,
   CategoryListItem,
 } from "../components/categories/CategoryItems";
 import CategoryEditModal from "../components/categories/CategoryEditModal";
-
-// ---------- piezas chicas ----------
-
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia(query).matches : false,
-  );
-
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const onChange = (event) => setMatches(event.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, [query]);
-
-  return matches;
-}
-
-const typeOptions = [
-  { value: "expense", label: "Gastos" },
-  { value: "income", label: "Ingresos" },
-];
-
-function TypeTabs({ value, onChange }) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Tipo de categoría"
-      className="inline-flex rounded-xl bg-slate-100 p-1"
-    >
-      {typeOptions.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onChange(option.value)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-              selected
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-const viewOptions = [
-  { value: "grid", label: "Ver en grilla", Icon: LayoutGrid },
-  { value: "list", label: "Ver en lista", Icon: List },
-];
-
-function ViewToggle({ value, onChange }) {
-  return (
-    <div className="hidden rounded-xl bg-slate-100 p-1 lg:inline-flex">
-      {viewOptions.map(({ value: optionValue, label, Icon }) => {
-        const selected = optionValue === value;
-        return (
-          <button
-            key={optionValue}
-            type="button"
-            onClick={() => onChange(optionValue)}
-            aria-label={label}
-            aria-pressed={selected}
-            className={`rounded-lg p-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-              selected
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Summary({ categories, type }) {
-  const active = categories.filter((c) => c.active);
-  const withTarget = active.filter((c) => c.target > 0);
-
-  const totalAmount = active.reduce((sum, c) => sum + c.amount, 0);
-  const totalTarget = withTarget.reduce((sum, c) => sum + c.target, 0);
-  const amountInTargets = withTarget.reduce((sum, c) => sum + c.amount, 0);
-  const remaining = Math.max(totalTarget - amountInTargets, 0);
-
-  const labels = typeLabels[type];
-
-  const stats = [
-    { label: `Total ${labels.amount.toLowerCase()}`, value: totalAmount },
-    { label: `${labels.target} mensual`, value: totalTarget },
-    {
-      label: type === "expense" ? "Disponible" : "Falta para la meta",
-      value: remaining,
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-        >
-          <p className="text-sm text-slate-500">{stat.label}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {formatARS(stat.value)}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ---------- página ----------
 
 export default function Categories() {
   // Estado local: target editable por el usuario.
@@ -156,6 +33,9 @@ export default function Categories() {
   const [view, setView] = useState("grid");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
+
+  // Foco restaurado al cerrar el modal (a11y).
+  const lastEditTriggerRef = useRef(null);
 
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const showGrid = isDesktop && view === "grid";
@@ -176,21 +56,64 @@ export default function Categories() {
     () => categoriesWithStats.filter((c) => c.type === type),
     [categoriesWithStats, type],
   );
-  const activeCount = categoriesOfType.filter((c) => c.active).length;
+
+  const activeCount = useMemo(
+    () => categoriesOfType.filter((c) => c.active).length,
+    [categoriesOfType],
+  );
+
+  // Cuenta de activas del tipo que se está editando.
+  // No usamos `activeCount` porque, aunque hoy `editing.type === type`,
+  // el modal no atrapa foco y el usuario podría cambiar de tab antes de
+  // guardar. Calcularlo desde `editing.type` elimina esa fragilidad.
+  const activeForEditingType = useMemo(() => {
+    if (!editing) return 0;
+    return categoriesWithStats.filter(
+      (c) => c.type === editing.type && c.active,
+    ).length;
+  }, [categoriesWithStats, editing]);
 
   const visibleCategories = useMemo(() => {
     const search = normalizeText(query.trim());
     return categoriesOfType
       .filter((c) => normalizeText(c.name).includes(search))
-      .sort((a, b) => Number(b.active) - Number(a.active));
+      .sort((a, b) => {
+        // Activas primero, luego alfabético (locale-aware).
+        if (a.active !== b.active) return Number(b.active) - Number(a.active);
+        return a.name.localeCompare(b.name, "es");
+      });
   }, [categoriesOfType, query]);
 
-  const handleSave = (id, { target, active }) => {
-    setCategories((current) =>
-      current.map((c) => (c.id === id ? { ...c, target, active } : c)),
-    );
+  const handleEdit = useCallback((category) => {
+    lastEditTriggerRef.current = document.activeElement;
+    setEditing(category);
+  }, []);
+
+  // Restaurar foco tras cerrar: sin esto, el usuario de teclado
+  // queda con el foco en el body.
+  const restoreFocus = useCallback(() => {
+    requestAnimationFrame(() => {
+      lastEditTriggerRef.current?.focus();
+    });
+  }, []);
+
+  const handleClose = useCallback(() => {
     setEditing(null);
-  };
+    restoreFocus();
+  }, [restoreFocus]);
+
+  const handleSave = useCallback(
+    (id, { target, active }) => {
+      setCategories((current) =>
+        current.map((c) => (c.id === id ? { ...c, target, active } : c)),
+      );
+      setEditing(null);
+      restoreFocus();
+    },
+    [restoreFocus],
+  );
+
+  const handleClearQuery = useCallback(() => setQuery(""), []);
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 p-6 sm:p-8">
@@ -201,7 +124,7 @@ export default function Categories() {
         </p>
       </header>
 
-      <Summary categories={categoriesOfType} type={type} />
+      <CategorySummary categories={categoriesOfType} type={type} />
 
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -219,8 +142,18 @@ export default function Categories() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar categoría"
                 aria-label="Buscar categoría"
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={handleClearQuery}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
             <ViewToggle value={view} onChange={setView} />
           </div>
@@ -232,7 +165,9 @@ export default function Categories() {
 
         {visibleCategories.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-            No encontramos categorías con ese nombre. Probá con otra palabra.
+            {query
+              ? "No encontramos categorías con ese nombre. Probá con otra palabra."
+              : "No hay categorías para mostrar todavía."}
           </p>
         ) : showGrid ? (
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
@@ -240,7 +175,7 @@ export default function Categories() {
               <CategoryCard
                 key={category.id}
                 category={category}
-                onEdit={setEditing}
+                onEdit={handleEdit}
               />
             ))}
           </div>
@@ -250,7 +185,7 @@ export default function Categories() {
               <CategoryListItem
                 key={category.id}
                 category={category}
-                onEdit={setEditing}
+                onEdit={handleEdit}
               />
             ))}
           </ul>
@@ -261,9 +196,9 @@ export default function Categories() {
         <CategoryEditModal
           key={editing.id}
           category={editing}
-          canActivate={activeCount < MAX_ACTIVE[editing.type]}
+          canActivate={activeForEditingType < MAX_ACTIVE[editing.type]}
           maxActive={MAX_ACTIVE[editing.type]}
-          onClose={() => setEditing(null)}
+          onClose={handleClose}
           onSave={handleSave}
         />
       )}
