@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -11,64 +11,45 @@ import {
   MessageCircle,
   ChevronDown,
   Lightbulb,
-  X
+  Menu,
+  X,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
+import logo_balancea from "../assets/logo-balancea-sin-bg.png";
 
 const navigation = [
-  {
-    name: "Inicio",
-    path: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    name: "Movimientos",
-    path: "/movimientos",
-    icon: ArrowLeftRight,
-  },
-  {
-    name: "Categorías",
-    path: "/categorias",
-    icon: Tags,
-  },
-  {
-    name: "Cuentas",
-    path: "/cuentas",
-    icon: Wallet,
-  },
-  {
-    name: "Presupuestos",
-    path: "/presupuestos",
-    icon: Target,
-  },
-  {
-    name: "Estadísticas",
-    path: "/estadisticas",
-    icon: ChartNoAxesCombined,
-  },
-  {
-    name: "Objetivos",
-    path: "/objetivos",
-    icon: Trophy,
-  },
-  {
-    name: "Configuración",
-    path: "/configuracion",
-    icon: Settings,
-  },
+  { name: "Inicio", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Movimientos", path: "/movimientos", icon: ArrowLeftRight },
+  { name: "Categorías", path: "/categorias", icon: Tags },
+  { name: "Cuentas", path: "/cuentas", icon: Wallet },
+  { name: "Presupuestos", path: "/presupuestos", icon: Target },
+  { name: "Estadísticas", path: "/estadisticas", icon: ChartNoAxesCombined },
+  { name: "Objetivos", path: "/objetivos", icon: Trophy },
+  { name: "Configuración", path: "/configuracion", icon: Settings },
 ];
 
-export default function Sidebar({ isOpen = true, onClose, whatsappUrl }) {
+export default function Sidebar({ whatsappUrl }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const toggle = () => setIsOpen((prev) => !prev);
+  const close = () => setIsOpen(false);
+
   return (
     <>
-      {/* Overlay mobile */}
+      <button
+        onClick={toggle}
+        aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+        aria-expanded={isOpen}
+        className="fixed left-4 top-3 z-[60] flex h-10 w-10 items-center justify-center rounded-xl bg-[#151F38] text-white shadow-lg transition hover:bg-[#1d2a4d] lg:hidden"
+      >
+        {isOpen ? <X size={22} /> : <Menu size={22} />}
+      </button>
+
       <div
-        onClick={onClose}
+        onClick={close}
         className={`fixed inset-0 z-40 bg-black/50 transition-opacity lg:hidden ${
-          isOpen
-            ? "visible opacity-100"
-            : "invisible opacity-0"
+          isOpen ? "visible opacity-100" : "invisible opacity-0"
         }`}
       />
 
@@ -82,35 +63,23 @@ export default function Sidebar({ isOpen = true, onClose, whatsappUrl }) {
           lg:translate-x-0
         `}
       >
-        {/* Logo */}
-        <div className="flex h-28 items-center justify-between px-7">
+        <div className="flex items-center px-7 pb-4 pt-16 lg:h-28 lg:py-0">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20">
-              <ChartNoAxesCombined
-                size={28}
-                className="text-indigo-400"
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500">
+              <img
+                src={logo_balancea}
+                alt="Logo BALANCEA"
+                className="w-7 h-7 object-contain"
               />
             </div>
 
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                Mi Finanzas
-              </h1>
-              <p className="text-xs text-gray-400">
-                Tu asistente financiero
-              </p>
+              <h1 className="text-xl font-bold tracking-tight">Mi Finanzas</h1>
+              <p className="text-xs text-gray-400">Tu asistente financiero</p>
             </div>
           </div>
-
-          <button
-            onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 hover:bg-white/10 lg:hidden"
-          >
-            <X size={20} />
-          </button>
         </div>
 
-        {/* Navegación */}
         <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-5">
           {navigation.map((item) => {
             const Icon = item.icon;
@@ -120,7 +89,7 @@ export default function Sidebar({ isOpen = true, onClose, whatsappUrl }) {
                 key={item.path}
                 to={item.path}
                 end={item.path === "/dashboard"}
-                onClick={onClose}
+                onClick={close}
                 className={({ isActive }) => `
                   flex items-center gap-4 rounded-xl px-4 py-3
                   text-sm font-medium transition-all duration-200
@@ -138,13 +107,10 @@ export default function Sidebar({ isOpen = true, onClose, whatsappUrl }) {
           })}
         </nav>
 
-        {/* Asistente WhatsApp */}
         <div className="mx-4 mb-6 rounded-2xl border border-white/5 bg-[#202C48] p-4">
           <div className="mb-3 flex items-center gap-2">
             <Lightbulb size={23} className="text-yellow-400" />
-            <span className="text-sm font-semibold">
-              ¿Necesitás ayuda?
-            </span>
+            <span className="text-sm font-semibold">¿Necesitás ayuda?</span>
           </div>
 
           <p className="mb-4 text-xs leading-relaxed text-gray-300">
@@ -181,12 +147,8 @@ export default function Sidebar({ isOpen = true, onClose, whatsappUrl }) {
             </div>
 
             <div className="flex-1 text-left">
-              <p className="text-sm font-semibold">
-                Mi cuenta
-              </p>
-              <p className="text-xs text-gray-400">
-                Usuario
-              </p>
+              <p className="text-sm font-semibold">Mi cuenta</p>
+              <p className="text-xs text-gray-400">Usuario</p>
             </div>
 
             <ChevronDown size={18} className="text-gray-400" />

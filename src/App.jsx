@@ -1,38 +1,26 @@
 import "./App.css";
-import { useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
-
 // Pages
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import ErrorPage from "./pages/Errorpage";
+import Categories from "./pages/Categories";
+import Accounts from "./pages/Accounts";
 
 function App() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   return (
     <section className="min-h-screen">
-      {/* Sidebar */}
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        whatsappUrl="https://wa.me/1234567890"
-      />
+      <Sidebar whatsappUrl="https://wa.me/1234567890" />
 
-      {/* Contenido principal */}
-      <main className="min-h-screen bg-slate-50 lg:ml-64">
+      <main className="min-h-screen bg-slate-50 pt-16 lg:ml-64 lg:pt-0">
         <Routes>
-          {/* Ruta principal */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-          {/* Dashboard */}
           <Route path="/dashboard" element={<Dashboard />} />
-          {/* Movimientos */}
           <Route path="/movimientos" element={<Transactions />} />
-
-          {/* Página de error 404 */}
+          <Route path="/categorias" element={<Categories />} />
+          <Route path="/cuentas" element={<Accounts />} />
           <Route path="*" element={<ErrorPage />} />
         </Routes>
       </main>
