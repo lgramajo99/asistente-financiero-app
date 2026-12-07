@@ -5,16 +5,60 @@ import TransactionFilters from "../components/transactions/TransactionFilters";
 import TransactionList from "../components/transactions/TransactionList";
 import TransactionForm from "../components/transactions/TransactionForm";
 
-import { recentTransactions } from "../data/data";
+import {
+  users,
+  categories,
+  transactions as initialTransactions,
+} from "../data/dataApp";
+
+// ------------------------------------------------------------
+// Usuario actual (mientras no haya autenticación)
+// ------------------------------------------------------------
+const currentUser = users[0];
+
+/**
+ * Enriquece las transacciones del dataApp para que coincidan
+ * con la forma que esperan TransactionList / TransactionItem / Form:
+ * - category → nombre (string)
+ * - solo del usuario actual
+ */
+function enrichTransactions(txList) {
+  return txList
+    .filter((t) => t.userId === currentUser.id)
+    .map((t) => {
+      const cat = categories.find((c) => c.id === t.categoryId);
+      return {
+        ...t,
+        category:
+          cat?.name ??
+          (t.type === "transfer" ? "Transferencia" : "Sin categoría"),
+      };
+    });
+}
 
 export default function Transactions() {
-  const [transactions, setTransactions] = useState(recentTransactions);
+  const [transactions, setTransactions] = useState(() =>
+    enrichTransactions(initialTransactions),
+  );
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
+
+  // Categorías activas (nombres) para filtros y formulario
+  const availableCategories = useMemo(() => {
+    return categories
+      .filter(
+        (c) =>
+          c.userId === currentUser.id &&
+          c.active &&
+          (c.type === "income" || c.type === "expense"),
+      )
+      .map((c) => c.name)
+      .sort((a, b) => a.localeCompare(b));
+  }, []);
 
   const filteredTransactions = useMemo(() => {
     const today = new Date();
@@ -31,7 +75,8 @@ export default function Transactions() {
           typeFilter === "all" || transaction.type === typeFilter;
 
         const matchesCategory =
-          categoryFilter === "all" || transaction.category === categoryFilter;
+          categoryFilter === "all" ||
+          transaction.category === categoryFilter;
 
         const transactionDate = new Date(`${transaction.date}T12:00:00`);
 
@@ -43,22 +88,21 @@ export default function Transactions() {
           (dateFilter === "year" &&
             transactionDate.getFullYear() === today.getFullYear());
 
-        return matchesSearch && matchesType && matchesCategory && matchesDate;
+        return (
+          matchesSearch && matchesType && matchesCategory && matchesDate
+        );
       })
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
+      .sort((a, b) => b.date.localeCompare(a.date));
   }, [transactions, search, typeFilter, categoryFilter, dateFilter]);
 
-  const categories = [
-    ...new Set(transactions.map((transaction) => transaction.category)),
-  ];
-
+  // Totales (solo ingresos y egresos, se ignoran transferencias)
   const income = transactions
-    .filter((transaction) => transaction.type === "income")
-    .reduce((total, transaction) => total + Math.abs(transaction.amount), 0);
+    .filter((t) => t.type === "income")
+    .reduce((total, t) => total + t.amount, 0);
 
   const expenses = transactions
-    .filter((transaction) => transaction.type === "expense")
-    .reduce((total, transaction) => total + Math.abs(transaction.amount), 0);
+    .filter((t) => t.type === "expense")
+    .reduce((total, t) => total + t.amount, 0);
 
   const balance = income - expenses;
 
@@ -74,13 +118,23 @@ export default function Transactions() {
       setTransactions((current) =>
         current.map((transaction) =>
           transaction.id === editingTransaction.id
-            ? { ...formData, id: transaction.id }
+            ? {
+                ...transaction,
+                ...formData,
+                // mantenemos el id original
+                id: transaction.id,
+              }
             : transaction,
         ),
       );
     } else {
       setTransactions((current) => [
-        { ...formData, id: Date.now() },
+        {
+          ...formData,
+          id: `tx_${Date.now()}`,
+          userId: currentUser.id,
+          status: "completed",
+        },
         ...current,
       ]);
     }
@@ -170,7 +224,7 @@ export default function Transactions() {
         onCategoryChange={setCategoryFilter}
         dateFilter={dateFilter}
         onDateChange={setDateFilter}
-        categories={categories}
+        categories={availableCategories}
       />
 
       {/* Listado */}
@@ -189,7 +243,7 @@ export default function Transactions() {
             setIsFormOpen(false);
             setEditingTransaction(null);
           }}
-          categories={categories}
+          categories={availableCategories}
         />
       )}
     </div>
