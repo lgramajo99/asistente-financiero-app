@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, List, Search } from "lucide-react";
-import { categories as initialCategories } from "../data/data";
+import { categories as rawCategories } from "../data/dataApp";
+import {
+  CURRENT_PERIOD,
+  getAmountsByCategory,
+  getTargetsByCategory,
+} from "../utils/categorySelectors";
 import {
   MAX_ACTIVE,
   formatARS,
@@ -13,27 +18,18 @@ import {
 } from "../components/categories/CategoryItems";
 import CategoryEditModal from "../components/categories/CategoryEditModal";
 
-// ---------- piezas chicas (solo se usan en esta página) ----------
+// ---------- piezas chicas ----------
 
 function useMediaQuery(query) {
-  const [matches, setMatches] = useState(() => {
-    return typeof window !== "undefined"
-      ? window.matchMedia(query).matches
-      : false;
-  });
+  const [matches, setMatches] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(query).matches : false,
+  );
 
   useEffect(() => {
     const mql = window.matchMedia(query);
-
-    const onChange = (event) => {
-      setMatches(event.matches);
-    };
-
+    const onChange = (event) => setMatches(event.matches);
     mql.addEventListener("change", onChange);
-
-    return () => {
-      mql.removeEventListener("change", onChange);
-    };
+    return () => mql.removeEventListener("change", onChange);
   }, [query]);
 
   return matches;
@@ -79,7 +75,6 @@ const viewOptions = [
   { value: "list", label: "Ver en lista", Icon: List },
 ];
 
-// Solo se muestra en pantallas grandes (en el celular siempre va la lista).
 function ViewToggle({ value, onChange }) {
   return (
     <div className="hidden rounded-xl bg-slate-100 p-1 lg:inline-flex">
@@ -107,9 +102,14 @@ function ViewToggle({ value, onChange }) {
 }
 
 function Summary({ categories, type }) {
-  const active = categories.filter((category) => category.active);
+  const active = categories.filter((c) => c.active);
+  const withTarget = active.filter((c) => c.target > 0);
+
   const totalAmount = active.reduce((sum, c) => sum + c.amount, 0);
-  const totalTarget = active.reduce((sum, c) => sum + c.target, 0);
+  const totalTarget = withTarget.reduce((sum, c) => sum + c.target, 0);
+  const amountInTargets = withTarget.reduce((sum, c) => sum + c.amount, 0);
+  const remaining = Math.max(totalTarget - amountInTargets, 0);
+
   const labels = typeLabels[type];
 
   const stats = [
@@ -117,7 +117,7 @@ function Summary({ categories, type }) {
     { label: `${labels.target} mensual`, value: totalTarget },
     {
       label: type === "expense" ? "Disponible" : "Falta para la meta",
-      value: Math.max(totalTarget - totalAmount, 0),
+      value: remaining,
     },
   ];
 
@@ -141,35 +141,53 @@ function Summary({ categories, type }) {
 // ---------- página ----------
 
 export default function Categories() {
-  const [categories, setCategories] = useState(initialCategories);
+  // Estado local: target editable por el usuario.
+  // Los targets iniciales vienen de `budgets` (solo egresos); para
+  // ingresos sin budget arrancan en 0 y el usuario puede setearlos.
+  const [categories, setCategories] = useState(() => {
+    const initialTargets = getTargetsByCategory(CURRENT_PERIOD);
+    return rawCategories.map((cat) => ({
+      ...cat,
+      target: initialTargets[cat.id] ?? 0,
+    }));
+  });
+
   const [type, setType] = useState("expense");
   const [view, setView] = useState("grid");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
 
-  // En el celular siempre se ve la lista; la grilla es solo para pantallas grandes.
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const showGrid = isDesktop && view === "grid";
 
+  // Montos derivados una sola vez (transactions es estático en la demo).
+  const amounts = useMemo(() => getAmountsByCategory(CURRENT_PERIOD), []);
+
+  const categoriesWithStats = useMemo(
+    () =>
+      categories.map((cat) => ({
+        ...cat,
+        amount: amounts[cat.id] ?? 0,
+      })),
+    [categories, amounts],
+  );
+
   const categoriesOfType = useMemo(
-    () => categories.filter((category) => category.type === type),
-    [categories, type],
+    () => categoriesWithStats.filter((c) => c.type === type),
+    [categoriesWithStats, type],
   );
   const activeCount = categoriesOfType.filter((c) => c.active).length;
 
   const visibleCategories = useMemo(() => {
     const search = normalizeText(query.trim());
     return categoriesOfType
-      .filter((category) => normalizeText(category.name).includes(search))
-      .sort((a, b) => Number(b.active) - Number(a.active)); // activas primero
+      .filter((c) => normalizeText(c.name).includes(search))
+      .sort((a, b) => Number(b.active) - Number(a.active));
   }, [categoriesOfType, query]);
 
-  // Cuando haya backend, acá va la llamada a la API.
-  const handleSave = (id, changes) => {
+  const handleSave = (id, { target, active }) => {
     setCategories((current) =>
-      current.map((category) =>
-        category.id === id ? { ...category, ...changes } : category,
-      ),
+      current.map((c) => (c.id === id ? { ...c, target, active } : c)),
     );
     setEditing(null);
   };

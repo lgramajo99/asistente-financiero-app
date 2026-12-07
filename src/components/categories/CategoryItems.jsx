@@ -1,6 +1,8 @@
 import {
   Briefcase,
+  Car,
   Coins,
+  Film,
   Fuel,
   GraduationCap,
   HeartPulse,
@@ -10,11 +12,13 @@ import {
   Pencil,
   PawPrint,
   Repeat,
+  Shirt,
   ShoppingCart,
   Store,
   Tag,
   Ticket,
   TrendingUp,
+  Utensils,
   Zap,
 } from "lucide-react";
 import {
@@ -24,7 +28,9 @@ import {
   typeLabels,
 } from "../../utils/categories";
 
+// Mapa unificado: claves de data.js (legacy) + claves de dataApp.js.
 const icons = {
+  // data.js
   "shopping-cart": ShoppingCart,
   fuel: Fuel,
   zap: Zap,
@@ -40,12 +46,33 @@ const icons = {
   landmark: Landmark,
   coins: Coins,
   "trending-up": TrendingUp,
+  // dataApp.js
+  utensils: Utensils,
+  car: Car,
+  film: Film,
+  shirt: Shirt,
+  ellipsis: MoreHorizontal,
 };
+
+const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export function CategoryIcon({ icon, color }) {
   const Icon = icons[icon] ?? Tag;
-  const style = categoryColors[color] ?? categoryColors.slate;
 
+  // Color hex (dataApp.js): usamos estilos inline para no perder la paleta.
+  if (typeof color === "string" && HEX_COLOR_RE.test(color)) {
+    return (
+      <div
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+        style={{ backgroundColor: `${color}20`, color }}
+      >
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  // Color por nombre (data.js legacy): mantenemos el mapa de clases.
+  const style = categoryColors[color] ?? categoryColors.slate;
   return (
     <div
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${style.soft}`}
@@ -75,6 +102,33 @@ function ProgressBar({ category }) {
   );
 }
 
+function ProgressSection({ category }) {
+  const { target } = category;
+  const labels = typeLabels[category.type];
+
+  if (!target || target <= 0) {
+    return (
+      <p className="mt-4 text-xs text-slate-500">
+        Sin {labels.target.toLowerCase()}
+      </p>
+    );
+  }
+
+  const { rawPercent } = getProgress(category);
+
+  return (
+    <div className="mt-4 space-y-2">
+      <ProgressBar category={category} />
+      <div className="flex justify-between text-xs text-slate-500">
+        <span>
+          {rawPercent}% {labels.of}
+        </span>
+        <span>{formatARS(target)}</span>
+      </div>
+    </div>
+  );
+}
+
 function EditButton({ category, onEdit }) {
   return (
     <button
@@ -89,9 +143,8 @@ function EditButton({ category, onEdit }) {
 }
 
 export function CategoryCard({ category, onEdit }) {
-  const { name, type, icon, color, amount, target, active } = category;
-  const { rawPercent } = getProgress(category);
-  const labels = typeLabels[type];
+  const { name, icon, color, amount, active } = category;
+  const labels = typeLabels[category.type];
 
   return (
     <article
@@ -119,23 +172,14 @@ export function CategoryCard({ category, onEdit }) {
         <p className="text-sm text-slate-500">{labels.amount} este mes</p>
       </div>
 
-      <div className="mt-4 space-y-2">
-        <ProgressBar category={category} />
-        <div className="flex justify-between text-xs text-slate-500">
-          <span>
-            {rawPercent}% {labels.of}
-          </span>
-          <span>{formatARS(target)}</span>
-        </div>
-      </div>
+      <ProgressSection category={category} />
     </article>
   );
 }
 
 export function CategoryListItem({ category, onEdit }) {
-  const { name, type, icon, color, amount, target, active } = category;
-  const { rawPercent } = getProgress(category);
-  const labels = typeLabels[type];
+  const { name, icon, color, amount, active } = category;
+  const labels = typeLabels[category.type];
 
   return (
     <li
@@ -160,13 +204,21 @@ export function CategoryListItem({ category, onEdit }) {
           </p>
         </div>
 
-        <div className="mt-2">
-          <ProgressBar category={category} />
-        </div>
-
-        <p className="mt-1.5 text-xs text-slate-500">
-          {rawPercent}% {labels.of} ({formatARS(target)})
-        </p>
+        {category.target > 0 ? (
+          <>
+            <div className="mt-2">
+              <ProgressBar category={category} />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              {getProgress(category).rawPercent}% {labels.of} (
+              {formatARS(category.target)})
+            </p>
+          </>
+        ) : (
+          <p className="mt-1.5 text-xs text-slate-500">
+            Sin {labels.target.toLowerCase()}
+          </p>
+        )}
       </div>
 
       <EditButton category={category} onEdit={onEdit} />
