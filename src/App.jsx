@@ -10,6 +10,7 @@ import Categories from "./pages/Categories";
 import Accounts from "./pages/Accounts";
 import Budgets from "./pages/Budgets";
 import Statistics from "./pages/Statistics";
+import Goals from "./pages/Goals";
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="/categorias" element={<Categories />} />
           <Route path="/presupuestos" element={<Budgets />} />
           <Route path="/estadisticas" element={<Statistics />} />
+          <Route path="/objetivos" element={<Goals />} />
           <Route path="/cuentas" element={<Accounts />} />
           <Route path="*" element={<ErrorPage />} />
         </Routes>
