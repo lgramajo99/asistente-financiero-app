@@ -9,6 +9,7 @@ import ErrorPage from "./pages/Errorpage";
 import Categories from "./pages/Categories";
 import Accounts from "./pages/Accounts";
 import Budgets from "./pages/Budgets";
+import Statistics from "./pages/Statistics";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
           <Route path="/movimientos" element={<Transactions />} />
           <Route path="/categorias" element={<Categories />} />
           <Route path="/presupuestos" element={<Budgets />} />
+          <Route path="/estadisticas" element={<Statistics />} />
           <Route path="/cuentas" element={<Accounts />} />
           <Route path="*" element={<ErrorPage />} />
         </Routes>
