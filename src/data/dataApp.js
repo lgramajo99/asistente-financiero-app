@@ -1574,7 +1574,8 @@ export function validateDataApp() {
       errors.push(`Objetivo ${g.id}: targetAmount inválido`);
     if (!(typeof g.currentAmount === "number" && g.currentAmount >= 0))
       errors.push(`Objetivo ${g.id}: currentAmount inválido`);
-    if (!g.targetDate) errors.push(`Objetivo ${g.id}: targetDate requerida`);
+    if (g.targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(g.targetDate))
+      errors.push(`Objetivo ${g.id}: targetDate inválida`);
   }
 
   return errors;
